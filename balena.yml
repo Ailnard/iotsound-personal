@@ -1,8 +1,8 @@
 name: IoTSound
 type: sw.application
 description: >-
-  Build a single or multi-room streamer for an existing audio device using a
-  Raspberry Pi! Supports Bluetooth, Airplay2 and Spotify Connect
+  Spotify Connect and Bluetooth streamer for an existing audio device using a
+  Raspberry Pi Zero 2 W with a JustBoom DAC. Fork of IoTSound.
 fleetcta: Sounds good
 post-provisioning: >-
   ## Usage instructions
@@ -10,17 +10,17 @@ assets:
   repository:
     type: blob.asset
     data:
-      url: 'https://github.com/iotsound/iotsound'
+      url: 'https://github.com/Ailnard/iotsound-personal'
   logo:
     type: blob.asset
     data:
       url: >-
-        https://raw.githubusercontent.com/iotsound/iotsound/master/logo.png
+        https://raw.githubusercontent.com/Ailnard/iotsound-personal/master/logo.png
 data:
   applicationEnvironmentVariables:
     - SOUND_VOLUME: 75
     - AUDIO_OUTPUT: AUTO
-  defaultDeviceType: raspberry-pi
+  defaultDeviceType: raspberrypi0-2w-64
   supportedDeviceTypes:
     - raspberry-pi
     - raspberry-pi2
@@ -29,4 +29,4 @@ data:
     - raspberrypi0-2w-64
     - fincm3
     - intel-nuc
-version: 3.11.0
+version: 3.12.0

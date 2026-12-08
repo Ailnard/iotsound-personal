@@ -4,7 +4,9 @@ title: Home
 nav_order: 1
 ---
 
-# IoTSound
+# IoTSound (Pi Zero 2 W fork)
+
+> Personal fork of [iotsound/iotsound](https://github.com/iotsound/iotsound) for Raspberry Pi Zero 2 W with a JustBoom DAC: librespot 0.8.0, slim stack (Spotify + Bluetooth, no AirPlay/multi-room), `STANDALONE` by default. See the [Pi Zero 2 W guide](docs/09-pi-zero-2w.md).
 
 **Starter project enabling you to add multi-room audio streaming via Bluetooth, Airplay2, Spotify Connect and others to any old speakers or Hi-Fi using just a Raspberry Pi.**
 
@@ -18,7 +20,7 @@ nav_order: 1
 
 Running this app is as simple as deploying it to a balenaCloud fleet. You can do it in just one click by using the button below:
 
-[![deploy button](https://balena.io/deploy.svg)](https://dashboard.balena-cloud.com/deploy?repoUrl=https://github.com/iotsound/iotsound&defaultDeviceType=raspberry-pi)
+[![deploy button](https://balena.io/deploy.svg)](https://dashboard.balena-cloud.com/deploy?repoUrl=https://github.com/Ailnard/iotsound-personal&defaultDeviceType=raspberrypi0-2w-64)
 
 ## Documentation
 
@@ -26,7 +28,7 @@ Head over to our [docs](docs/) for detailed installation and usage instructions,
 
 ## Motivation
 
-![concept](https://raw.githubusercontent.com/iotsound/iotsound/master/docs/images/sound.png)
+![concept](https://raw.githubusercontent.com/Ailnard/iotsound-personal/master/docs/images/sound.png)
 
 There are many commercial solutions out there that provide functionality similar to IoTSound. Most of them though come with a premium price tag and are riddled with privacy concerns.
 

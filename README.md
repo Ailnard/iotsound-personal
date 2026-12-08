@@ -1,4 +1,16 @@
-# IoTSound
+# IoTSound (Pi Zero 2 W fork)
+
+> **This is a personal fork of [iotsound/iotsound](https://github.com/iotsound/iotsound), tuned for Raspberry Pi Zero 2 W with a JustBoom DAC.**
+>
+> Differences from upstream:
+> - **Spotify Connect with librespot 0.8.0** (upstream: 0.4.2), built from source. Password login was removed by Spotify; login works via zeroconf and cached credentials.
+> - **Slim stack for 512 MB RAM:** only `audio`, `sound-supervisor`, `spotify` and `bluetooth`. AirPlay, multi-room and `hostname` are removed from `docker-compose.yml`.
+> - **`STANDALONE` by default**: every device plays on its own.
+> - **`kill-then-download` update strategy**, so updates do not run the Zero out of memory.
+>
+> Setup guide: [Raspberry Pi Zero 2 W with JustBoom DAC](docs/09-pi-zero-2w.md) · Changes: [CHANGELOG](CHANGELOG.md)
+>
+> The rest of this README and the docs describe upstream IoTSound; multi-room and AirPlay sections do not apply to this fork's default `docker-compose.yml`.
 
 **Starter project enabling you to add multi-room audio streaming via Bluetooth, Airplay2, Spotify Connect and others to any old speakers or Hi-Fi using just a Raspberry Pi.**
 
@@ -26,15 +38,15 @@ All of the above software is easily installable from downloads or via the [Raspb
 
 Running this app is as simple as deploying it to a balenaCloud fleet. You can do it in just one click by using the button below:
 
-[![deploy button](https://balena.io/deploy.svg)](https://dashboard.balena-cloud.com/deploy?repoUrl=https://github.com/iotsound/iotsound&defaultDeviceType=raspberry-pi)
+[![deploy button](https://balena.io/deploy.svg)](https://dashboard.balena-cloud.com/deploy?repoUrl=https://github.com/Ailnard/iotsound-personal&defaultDeviceType=raspberrypi0-2w-64)
 
 ## Documentation
 
-Head over to our [docs](https://iotsound.github.io/) for detailed installation and usage instructions, customization options, and more!
+Head over to the [docs](docs/index.md) for detailed installation and usage instructions, customization options, and more!
 
 ## Motivation
 
-![concept](https://raw.githubusercontent.com/iotsound/iotsound/master/docs/images/sound.png)
+![concept](https://raw.githubusercontent.com/Ailnard/iotsound-personal/master/docs/images/sound.png)
 
 There are many commercial solutions out there that provide functionality similar to IoTSound. Most of them though come with a premium price tag and are riddled with privacy concerns.
 

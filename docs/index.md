@@ -6,6 +6,8 @@ Welcome to the IoTSound documentation. Here you'll find detailed guides and info
 
 If you're new to IoTSound, start with our [Getting Started](01-getting-started.md) guide.
 
+> **This fork** targets Raspberry Pi Zero 2 W with a JustBoom DAC and ships a slim stack (Spotify Connect + Bluetooth, no AirPlay/multi-room). Start with the [Pi Zero 2 W guide](09-pi-zero-2w.md); the other pages describe upstream IoTSound.
+
 ## Documentation Index
 
 - [Getting Started](01-getting-started.md)
@@ -16,4 +18,5 @@ If you're new to IoTSound, start with our [Getting Started](01-getting-started.m
 - [Device Support](06-device-support.md)
 - [Support](07-support.md)
 - [FAQ](08-FAQ.md)
+- [Pi Zero 2 W with JustBoom DAC](09-pi-zero-2w.md)
 - [Architecture](ARCHITECTURE.md)
