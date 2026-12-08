@@ -1,53 +1,72 @@
 import * as os from 'os'
-import axios, { AxiosResponse } from 'axios'
 
 export function getIPAddresses(): string[] {
-  let networkInterfaces: object = os.networkInterfaces()
-  let addresses: string[] = Object.keys(networkInterfaces)
+  const networkInterfaces = os.networkInterfaces()
+  return Object.keys(networkInterfaces)
     .filter(i => i.includes('wlan') || i.includes('eth'))
-    .map(i => networkInterfaces[i])
-    .flat()
+    .flatMap(i => networkInterfaces[i] ?? [])
     .filter(i => !i.internal && i.family === 'IPv4')
     .map(i => i.address)
-
-  return addresses
 }
 
 export function getIPAddress(): string | null {
   return getIPAddresses()[0] ?? null
 }
 
-export function restartBalenaService(service: string): Promise<AxiosResponse<any>> {
-  return executeBalenaServiceAction(service, 'restart')
-
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
-export function startBalenaService(service: string): Promise<AxiosResponse<any>> {
-  return executeBalenaServiceAction(service, 'start')
+// --- balena supervisor API ---
+// Env vars are injected by io.balena.features.supervisor-api
+function supervisorUrl(path: string): string {
+  return `${process.env.BALENA_SUPERVISOR_ADDRESS}${path}?apikey=${process.env.BALENA_SUPERVISOR_API_KEY}`
 }
 
-export function stopBalenaService(service: string): Promise<AxiosResponse<any>> {
-  return executeBalenaServiceAction(service, 'stop')
+async function supervisorPost(path: string, body?: object): Promise<string> {
+  const response = await fetch(supervisorUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {})
+  })
+  const text = await response.text()
+  if (!response.ok) {
+    throw new Error(`Supervisor ${path} failed with ${response.status}: ${text}`)
+  }
+  return text
 }
 
-function executeBalenaServiceAction (service: string, action: string): Promise<AxiosResponse<any>> {
+// Start/stop/restart a service of this app. Services that are not part of the
+// release (e.g. airplay or multiroom in the slim stack) only produce a log line;
+// errors are never thrown so callers can fire and forget.
+async function executeBalenaServiceAction(service: string, action: string): Promise<void> {
   try {
-    let url: string = `${process.env.BALENA_SUPERVISOR_ADDRESS}/v2/applications/${process.env.BALENA_APP_ID}/${action}-service?apikey=${process.env.BALENA_SUPERVISOR_API_KEY}`
-    return axios.post(url, { serviceName: service })
+    await supervisorPost(`/v2/applications/${process.env.BALENA_APP_ID}/${action}-service`, { serviceName: service })
   } catch (error) {
-    console.log(error.message)
-    return Promise.reject(error.message)
+    console.log(`Could not ${action} service '${service}': ${errorMessage(error)}`)
   }
 }
 
-export function rebootDevice ():Promise<AxiosResponse<any>> {
-  return axios.post(`${process.env.BALENA_SUPERVISOR_ADDRESS}/v1/reboot?apikey=${process.env.BALENA_SUPERVISOR_API_KEY}`)
+export function restartBalenaService(service: string): Promise<void> {
+  return executeBalenaServiceAction(service, 'restart')
 }
 
-export function shutdownDevice ():Promise<AxiosResponse<any>> {
-  return axios.post(`${process.env.BALENA_SUPERVISOR_ADDRESS}/v1/shutdown?apikey=${process.env.BALENA_SUPERVISOR_API_KEY}`)
+export function startBalenaService(service: string): Promise<void> {
+  return executeBalenaServiceAction(service, 'start')
 }
 
-export function restartDevice ():Promise<AxiosResponse<any>> {
-  return axios.post(`${process.env.BALENA_SUPERVISOR_ADDRESS}/v1/restart?apikey=${process.env.BALENA_SUPERVISOR_API_KEY}`, { appId: process.env.BALENA_APP_ID})
+export function stopBalenaService(service: string): Promise<void> {
+  return executeBalenaServiceAction(service, 'stop')
+}
+
+export function rebootDevice(): Promise<string> {
+  return supervisorPost('/v1/reboot')
+}
+
+export function shutdownDevice(): Promise<string> {
+  return supervisorPost('/v1/shutdown')
+}
+
+export function restartDevice(): Promise<string> {
+  return supervisorPost('/v1/restart', { appId: process.env.BALENA_APP_ID })
 }

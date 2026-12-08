@@ -1,11 +1,11 @@
-import { getIPAddress } from './utils'
+import { getIPAddress, errorMessage } from './utils'
 import { SoundModes } from "./types"
 import { constants } from './constants'
 import { startBalenaService, stopBalenaService, restartBalenaService } from './utils'
 import BalenaAudio from 'balena-audio'
 
 interface MultiRoomConfig {
-  master: String,
+  master: string,
   forced: boolean
 }
 
@@ -24,10 +24,11 @@ export default class SoundConfig {
     master: constants.multiroom.master ?? this.device.ip,
     forced: constants.multiroom.forced
   }
-  private audioBlock: BalenaAudio
+  // ES private field: not enumerable, so it is neither exposed by /config nor turned into an API route
+  #audioBlock?: BalenaAudio
 
   bindAudioBlock(audioBlock: BalenaAudio) {
-    this.audioBlock = audioBlock
+    this.#audioBlock = audioBlock
   }
 
   setMultiRoomMaster(master: string) {
@@ -41,58 +42,64 @@ export default class SoundConfig {
   // sink 3 usually refers to "snapcast" sink
   // But this numbering gets altered if USB or DAC soundcards are found
   setMode(mode: SoundModes): boolean {
-    let oldMode: SoundModes = this.mode
-    let modeUpdated: boolean = mode !== oldMode
-
-    if (mode && Object.values(SoundModes).includes(mode)) {
-      this.mode = SoundModes[mode]
-
-      if (modeUpdated) {
-        switch (this.mode) {
-          case SoundModes.MULTI_ROOM:
-            // start
-            startBalenaService('multiroom-server')
-            startBalenaService('multiroom-client')
-            startBalenaService('airplay')
-            startBalenaService('spotify')
-            startBalenaService('upnp')
-            startBalenaService('bluetooth')
-
-            this.audioBlock.moveSinkInput(0, 3)
-            break
-          case SoundModes.MULTI_ROOM_CLIENT:
-            // stop
-            stopBalenaService('multiroom-server')
-            stopBalenaService('airplay')
-            stopBalenaService('spotify')
-            stopBalenaService('upnp')
-            stopBalenaService('bluetooth')
-            
-            // start
-            startBalenaService('multiroom-client')
-            break
-          case SoundModes.STANDALONE:
-            // stop
-            stopBalenaService('multiroom-server')
-            stopBalenaService('multiroom-client')
-
-            // start
-            startBalenaService('airplay')
-            startBalenaService('spotify')
-            startBalenaService('upnp')
-            startBalenaService('bluetooth')
-            
-            this.audioBlock.moveSinkInput(0, 2)
-            break
-          default:
-            break
-        }
-      }
-    } else {
+    if (!mode || !Object.values(SoundModes).includes(mode)) {
       console.log(`Error setting mode, invalid mode: ${mode}`)
+      return false
+    }
+
+    const modeUpdated: boolean = mode !== this.mode
+    this.mode = SoundModes[mode]
+
+    if (modeUpdated) {
+      switch (this.mode) {
+        case SoundModes.MULTI_ROOM:
+          // start
+          startBalenaService('multiroom-server')
+          startBalenaService('multiroom-client')
+          startBalenaService('airplay')
+          startBalenaService('spotify')
+          startBalenaService('upnp')
+          startBalenaService('bluetooth')
+
+          this.moveInputLoopback(3)
+          break
+        case SoundModes.MULTI_ROOM_CLIENT:
+          // stop
+          stopBalenaService('multiroom-server')
+          stopBalenaService('airplay')
+          stopBalenaService('spotify')
+          stopBalenaService('upnp')
+          stopBalenaService('bluetooth')
+          
+          // start
+          startBalenaService('multiroom-client')
+          break
+        case SoundModes.STANDALONE:
+          // stop
+          stopBalenaService('multiroom-server')
+          stopBalenaService('multiroom-client')
+
+          // start
+          startBalenaService('airplay')
+          startBalenaService('spotify')
+          startBalenaService('upnp')
+          startBalenaService('bluetooth')
+          
+          this.moveInputLoopback(2)
+          break
+        default:
+          break
+      }
     }
 
     return modeUpdated
+  }
+
+  // Errors are logged only: a failed move must not crash the supervisor
+  private moveInputLoopback(sink: number): void {
+    this.#audioBlock?.moveSinkInput(0, sink).catch(error => {
+      console.log(`Could not move audio input to sink ${sink}: ${errorMessage(error)}`)
+    })
   }
 
   isMultiRoomEnabled(): boolean {

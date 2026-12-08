@@ -2,3 +2,5 @@ docs
 images
 .git
 .github
+core/sound-supervisor/node_modules
+core/sound-supervisor/build
