@@ -1,22 +1,33 @@
-FROM balenalib/%%BALENA_ARCH%%-node:14 as build
+# Node.js from the Alpine package repository: Alpine 3.23 ships Node 24 LTS and
+# is available for every balena architecture (armv6/rpi, armv7, aarch64, amd64).
+# The deprecated balenalib/*-node:14 images are no longer used.
+
+# ---- Build stage ----
+FROM alpine:3.23 AS build
+
+RUN apk add --no-cache nodejs npm
 
 WORKDIR /usr/src
 COPY core/sound-supervisor/package*.json ./
-RUN npm install
-
-#dev-cmd-live=npm run livepush
+RUN npm ci --no-audit --no-fund
 
 COPY core/sound-supervisor/src ./src
 COPY core/sound-supervisor/tsconfig.json .
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
-FROM balenalib/%%BALENA_ARCH%%-alpine-node:14
+# ---- Runtime stage ----
+FROM alpine:3.23
+
+RUN apk add --no-cache nodejs
 
 WORKDIR /usr/src
 
-COPY core/sound-supervisor/package*.json ./
+COPY --from=build /usr/src/package.json ./
+COPY --from=build /usr/src/node_modules ./node_modules
 COPY --from=build /usr/src/build ./build
+# Release version shown by the /version endpoint
+COPY balena.yml ./
 
-RUN npm install --production
-
-CMD [ "npm", "start" ]
+# Run node directly instead of "npm start": no extra npm process in memory,
+# and signals (SIGTERM on updates) reach the app.
+CMD [ "node", "build/index.js" ]

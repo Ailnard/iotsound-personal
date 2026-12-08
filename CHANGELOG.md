@@ -7,6 +7,16 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 > Fork note: Versionist does not run in this fork (Ailnard/iotsound-personal),
 > so entries from v3.12.0 on are written by hand.
 
+# v3.13.0
+## (2026-12-08)
+
+* sound-supervisor: Node 14 -> Node 24 LTS on Alpine 3.23 (replaces deprecated balenalib node image), run with `node` instead of `npm start`
+* sound-supervisor: express 4 -> 5, TypeScript 3.9 -> 5.9, balena-audio 0.0.2 -> 1.0.2, cote 1.2
+* sound-supervisor: remove balena-sdk, axios and express-async-handler; balenaCloud and supervisor calls use built-in `fetch`
+* sound-supervisor: log unhandled promise rejections instead of crashing (needed since Node 15), retry audio block setup, errors from missing services are logged only
+* sound-supervisor: drop balenaHub `metrics:play` device tag
+* sound-supervisor: `/config` no longer exposes the internal audio client, invalid `/mode` requests return `updated: false`, `/version` reads balena.yml
+
 # v3.12.0
 ## (2026-12-08)
 

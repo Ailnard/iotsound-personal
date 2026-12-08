@@ -3,7 +3,14 @@ import BalenaAudio from 'balena-audio'
 import SoundAPI from './SoundAPI'
 import SoundConfig from './SoundConfig'
 import { constants } from './constants'
-import { getSdk } from 'balena-sdk'
+import { errorMessage } from './utils'
+
+// Since Node 15 an unhandled promise rejection terminates the process. Some
+// rejections come from inside balena-audio (e.g. "PARequest timed out" while the
+// audio block restarts), so log them instead of crashing the sound supervisor.
+process.on('unhandledRejection', (reason) => {
+  console.log(`Unhandled promise rejection: ${errorMessage(reason)}`)
+})
 
 // balenaSound core
 const config: SoundConfig = new SoundConfig()
@@ -11,13 +18,8 @@ const audioBlock: BalenaAudio = new BalenaAudio(`tcp:${config.device.ip}:4317`)
 const soundAPI: SoundAPI = new SoundAPI(config, audioBlock)
 config.bindAudioBlock(audioBlock)
 
-// init balenaCloud sdk
-const sdk = getSdk({ apiUrl: 'https://api.balena-cloud.com/' })
-sdk.auth.logout()
-sdk.auth.loginWithToken(process.env.BALENA_API_KEY!) // Asserted by io.balena.features.balena-api: '1'
-
 // Fleet communication
-let discoveryOptions: any = {
+const discoveryOptions: any = {
   log: false,
   helloLogsEnabled: false,
   statusLogsEnabled: false
@@ -25,11 +27,15 @@ let discoveryOptions: any = {
 const fleetPublisher: cote.Publisher = new cote.Publisher({ name: 'balenaSound publisher' }, discoveryOptions)
 const fleetSubscriber: cote.Subscriber = new cote.Subscriber({ name: 'balenaSound subscriber' }, discoveryOptions)
 
-init()
+init().catch(error => {
+  console.log(`Sound supervisor failed to start: ${errorMessage(error)}`)
+  process.exit(1)
+})
+
 async function init() {
+  // The HTTP API must come up first: the audio block waits for /ping before starting PulseAudio
   await soundAPI.listen(constants.port)
-  await audioBlock.listen()
-  await audioBlock.setVolume(constants.volume)
+  await connectAudioBlock()
 
   // For multi room, allow cote to establish connections before sending fleet-sync
   if (config.isMultiRoomEnabled()) {
@@ -46,11 +52,28 @@ async function init() {
   }, constants.multiroom.pollInterval)
 }
 
+// balena-audio retries the TCP connection itself, but setup steps after it
+// (client name, subscribe, volume) can still time out while PulseAudio starts.
+async function connectAudioBlock() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await audioBlock.listen()
+      await audioBlock.setVolume(constants.volume)
+      return
+    } catch (error) {
+      console.log(`Audio block setup failed (attempt ${attempt}): ${errorMessage(error)}. Retrying in 5s...`)
+      audioBlock.removeAllListeners('sink')
+      try { audioBlock.disconnect() } catch { /* not connected */ }
+      await timeout(5000)
+    }
+  }
+}
+
 // Event: "play"
 // Source: audio block
 // On audio playback, set this server as the multiroom-master
 // We check the input sink that receives all audio sources
-audioBlock.on('play', async (sink: any) => {
+audioBlock.on('play', (sink: any) => {
   if (constants.debug) {
     console.log(`[event] Audio block: play`)
     console.log(sink)
@@ -60,20 +83,12 @@ audioBlock.on('play', async (sink: any) => {
     console.log(`Playback started, announcing ${config.device.ip} as multi-room master!`)
     fleetPublisher.publish('fleet-update', { type: 'master', master: config.device.ip })
   }
-
-  // Temporary usage tracking for balenaHub metrics
-  try {
-    await sdk.models.device.tags.set(process.env.BALENA_DEVICE_UUID!, 'metrics:play', '') // BALENA_DEVICE_UUID is always present in balenaOS
-  } catch (error) {
-    console.log(error.message)
-  }
-
 })
 
 // Event: "fleet-update"
 // Source: fleet
 // If the master server changed, reset multiroom-client service
-fleetSubscriber.on('fleet-update', async (data: any) => {
+fleetSubscriber.on('fleet-update', (data: any) => {
   if (constants.debug) {
     console.log(`[event] fleet: fleet-update`)
     console.log(data)
@@ -100,6 +115,6 @@ fleetSubscriber.on('fleet-sync', (data: any) => {
   }
 })
 
-async function timeout (delay: number): Promise<void> {
+async function timeout(delay: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, delay))
 }
